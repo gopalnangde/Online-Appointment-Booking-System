@@ -454,7 +454,7 @@ export default {
 }
 
 .feature-card:hover {
-  transform: translateY(-4px);
+  transform: translateY(-1px);
   box-shadow: var(--shadow-md);
   border-color: var(--color-primary-light);
 }

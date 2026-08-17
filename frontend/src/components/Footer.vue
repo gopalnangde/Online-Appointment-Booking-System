@@ -38,18 +38,18 @@
 
             <div class="link-group">
               <h4 class="group-title">Services</h4>
-              <a href="#healthcare" @click.prevent>Healthcare</a>
-              <a href="#consulting" @click.prevent>Consultation</a>
-              <a href="#wellness" @click.prevent>Fitness & Wellness</a>
-              <a href="#legal" @click.prevent>Professional Services</a>
+              <router-link to="/providers">Healthcare</router-link>
+              <router-link to="/providers">Consultation</router-link>
+              <router-link to="/providers">Fitness & Wellness</router-link>
+              <router-link to="/providers">Professional Services</router-link>
             </div>
 
             <div class="link-group">
               <h4 class="group-title">Company</h4>
               <router-link to="/profile" v-if="isLoggedIn">My Account</router-link>
-              <a href="#about" @click.prevent>About Us</a>
-              <a href="#contact" @click.prevent>Contact Us</a>
-              <a href="#help" @click.prevent>Help & Support</a>
+              <router-link to="/">About Us</router-link>
+              <router-link to="/providers">Contact Us</router-link>
+              <router-link to="/providers">Help & Support</router-link>
             </div>
           </div>
         </div>
@@ -61,9 +61,9 @@
           <p class="copyright">&copy; {{ year }} Appointly. All rights reserved.</p>
 
           <div class="legal-links">
-            <a href="#privacy" @click.prevent>Privacy Policy</a>
-            <a href="#terms" @click.prevent>Terms of Service</a>
-            <a href="#cookies" @click.prevent>Cookie Settings</a>
+            <router-link to="/">Privacy Policy</router-link>
+            <router-link to="/">Terms of Service</router-link>
+            <router-link to="/">Cookie Settings</router-link>
           </div>
         </div>
       </div>

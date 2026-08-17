@@ -104,7 +104,7 @@
             </tr>
           </thead>
           <tbody>
-            <tr v-for="apt in filteredAppointments" :key="apt.id">
+            <tr v-for="apt in paginatedAppointments" :key="apt.id">
               <td><input type="checkbox" /></td>
               <td>
                 <div class="time-cell">
@@ -212,6 +212,77 @@
             </tr>
           </tbody>
         </table>
+
+        <!-- Table Footer / Pagination Bar -->
+        <div v-if="filteredAppointments.length > 0" class="pagination-container">
+          <div class="pagination-info">
+            <span>
+              Showing <strong>{{ startIndex + 1 }}</strong> to
+              <strong>{{ Math.min(endIndex, filteredAppointments.length) }}</strong> of
+              <strong>{{ filteredAppointments.length }}</strong> appointments
+            </span>
+          </div>
+
+          <div class="pagination-controls">
+            <div class="rows-per-page">
+              <label class="per-page-label">Per page:</label>
+              <select v-model="itemsPerPage" @change="currentPage = 1" class="page-size-select">
+                <option :value="5">5</option>
+                <option :value="10">10</option>
+                <option :value="20">20</option>
+                <option :value="50">50</option>
+              </select>
+            </div>
+
+            <div class="page-buttons">
+              <button
+                class="page-btn"
+                :disabled="currentPage === 1"
+                @click="currentPage = 1"
+                title="First Page"
+              >
+                <i class="pi pi-angle-double-left"></i>
+              </button>
+
+              <button
+                class="page-btn"
+                :disabled="currentPage === 1"
+                @click="currentPage--"
+                title="Previous Page"
+              >
+                <i class="pi pi-angle-left"></i>
+              </button>
+
+              <button
+                v-for="page in displayedPages"
+                :key="page"
+                class="page-btn page-num-btn"
+                :class="{ active: currentPage === page }"
+                @click="currentPage = page"
+              >
+                {{ page }}
+              </button>
+
+              <button
+                class="page-btn"
+                :disabled="currentPage === totalPages"
+                @click="currentPage++"
+                title="Next Page"
+              >
+                <i class="pi pi-angle-right"></i>
+              </button>
+
+              <button
+                class="page-btn"
+                :disabled="currentPage === totalPages"
+                @click="currentPage = totalPages"
+                title="Last Page"
+              >
+                <i class="pi pi-angle-double-right"></i>
+              </button>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -258,7 +329,23 @@ export default {
       showPatientModal: false,
       selectedCustomerId: null,
       selectedCustomerData: null,
+      currentPage: 1,
+      itemsPerPage: 5,
     }
+  },
+  watch: {
+    searchQuery() {
+      this.currentPage = 1
+    },
+    statusFilter() {
+      this.currentPage = 1
+    },
+    activeTab() {
+      this.currentPage = 1
+    },
+    hideCompleted() {
+      this.currentPage = 1
+    },
   },
   computed: {
     user() {
@@ -294,6 +381,31 @@ export default {
 
         return true
       })
+    },
+    startIndex() {
+      return (this.currentPage - 1) * this.itemsPerPage
+    },
+    endIndex() {
+      return this.startIndex + this.itemsPerPage
+    },
+    totalPages() {
+      return Math.ceil(this.filteredAppointments.length / this.itemsPerPage) || 1
+    },
+    paginatedAppointments() {
+      return this.filteredAppointments.slice(this.startIndex, this.endIndex)
+    },
+    displayedPages() {
+      const pages = []
+      const total = this.totalPages
+      let start = Math.max(1, this.currentPage - 2)
+      let end = Math.min(total, start + 4)
+      if (end - start < 4) {
+        start = Math.max(1, end - 4)
+      }
+      for (let i = start; i <= end; i++) {
+        pages.push(i)
+      }
+      return pages
     },
   },
   mounted() {
@@ -731,5 +843,104 @@ export default {
 
 .mb-4 {
   margin-bottom: 16px;
+}
+
+/* Pagination Bar */
+.pagination-container {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 20px;
+  background: var(--color-white);
+  border-top: 1px solid var(--color-gray-200);
+  border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+.pagination-info {
+  font-size: 0.88rem;
+  color: var(--color-gray-600);
+}
+
+.pagination-info strong {
+  color: var(--color-dark);
+}
+
+.pagination-controls {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+
+.rows-per-page {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.85rem;
+  color: var(--color-gray-600);
+}
+
+.per-page-label {
+  font-weight: 600;
+}
+
+.page-size-select {
+  padding: 4px 10px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-gray-300);
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--color-dark);
+  background: var(--color-white);
+  cursor: pointer;
+  outline: none;
+}
+
+.page-size-select:focus {
+  border-color: var(--color-primary);
+}
+
+.page-buttons {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.page-btn {
+  min-width: 32px;
+  height: 32px;
+  padding: 0 8px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-gray-200);
+  background: var(--color-white);
+  color: var(--color-dark-secondary);
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: var(--transition);
+}
+
+.page-btn:hover:not(:disabled) {
+  background: var(--color-primary-pale);
+  color: var(--color-primary);
+  border-color: var(--color-primary-light);
+}
+
+.page-btn.active {
+  background: var(--color-primary);
+  color: var(--color-white);
+  border-color: var(--color-primary);
+  box-shadow: 0 2px 8px rgba(0, 102, 255, 0.25);
+}
+
+.page-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+  background: var(--color-gray-100);
 }
 </style>
