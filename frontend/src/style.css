@@ -151,6 +151,21 @@ img {
   padding: 0.6rem 1.4rem !important;
   transition: var(--transition) !important;
   box-shadow: none !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 8px !important;
+}
+
+.p-button .p-button-icon,
+.p-button .p-button-icon-left,
+.p-button i {
+  margin-right: 6px !important;
+}
+
+.p-button .p-button-icon-right {
+  margin-left: 6px !important;
+  margin-right: 0 !important;
 }
 
 .p-button-primary {

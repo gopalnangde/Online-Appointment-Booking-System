@@ -229,3 +229,123 @@ func (ctrl *AuthController) UpdateProfile(c *gin.Context) {
 		Data:    userResponse,
 	})
 }
+
+// ForgotPassword handles POST /api/auth/forgot-password
+// Generates and sends OTP code to user's email via Gmail SMTP.
+func (ctrl *AuthController) ForgotPassword(c *gin.Context) {
+	var req dto.ForgotPasswordRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, dto.APIResponse{
+			Success: false,
+			Message: constants.MsgInvalidRequestBody,
+		})
+		return
+	}
+
+	if err := validators.Validate.Struct(req); err != nil {
+		errors := validators.FormatValidationErrors(err)
+		c.JSON(http.StatusBadRequest, dto.APIResponse{
+			Success: false,
+			Message: constants.MsgValidationFailed,
+			Data:    errors,
+		})
+		return
+	}
+
+	if err := ctrl.authService.SendForgotPasswordOTP(req); err != nil {
+		statusCode := http.StatusInternalServerError
+		if err.Error() == constants.MsgUserNotFound {
+			statusCode = http.StatusNotFound
+		}
+		c.JSON(statusCode, dto.APIResponse{
+			Success: false,
+			Message: err.Error(),
+		})
+		return
+	}
+
+	c.JSON(http.StatusOK, dto.APIResponse{
+		Success: true,
+		Message: constants.MsgOTPSent,
+	})
+}
+
+// VerifyOTP handles POST /api/auth/verify-otp
+// Validates whether the 6-digit OTP code matches and is active.
+func (ctrl *AuthController) VerifyOTP(c *gin.Context) {
+	var req dto.VerifyOTPRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, dto.APIResponse{
+			Success: false,
+			Message: constants.MsgInvalidRequestBody,
+		})
+		return
+	}
+
+	if err := validators.Validate.Struct(req); err != nil {
+		errors := validators.FormatValidationErrors(err)
+		c.JSON(http.StatusBadRequest, dto.APIResponse{
+			Success: false,
+			Message: constants.MsgValidationFailed,
+			Data:    errors,
+		})
+		return
+	}
+
+	if err := ctrl.authService.VerifyOTP(req); err != nil {
+		c.JSON(http.StatusBadRequest, dto.APIResponse{
+			Success: false,
+			Message: err.Error(),
+		})
+		return
+	}
+
+	c.JSON(http.StatusOK, dto.APIResponse{
+		Success: true,
+		Message: constants.MsgOTPValid,
+	})
+}
+
+// ResetPassword handles POST /api/auth/reset-password
+// Verifies OTP and resets user password.
+func (ctrl *AuthController) ResetPassword(c *gin.Context) {
+	var req dto.ResetPasswordRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, dto.APIResponse{
+			Success: false,
+			Message: constants.MsgInvalidRequestBody,
+		})
+		return
+	}
+
+	if err := validators.Validate.Struct(req); err != nil {
+		errors := validators.FormatValidationErrors(err)
+		c.JSON(http.StatusBadRequest, dto.APIResponse{
+			Success: false,
+			Message: constants.MsgValidationFailed,
+			Data:    errors,
+		})
+		return
+	}
+
+	if err := ctrl.authService.ResetPassword(req); err != nil {
+		statusCode := http.StatusBadRequest
+		if err.Error() == constants.MsgUserNotFound {
+			statusCode = http.StatusNotFound
+		} else if err.Error() == constants.MsgInternalServerError {
+			statusCode = http.StatusInternalServerError
+		}
+
+		c.JSON(statusCode, dto.APIResponse{
+			Success: false,
+			Message: err.Error(),
+		})
+		return
+	}
+
+	c.JSON(http.StatusOK, dto.APIResponse{
+		Success: true,
+		Message: constants.MsgPasswordResetOk,
+	})
+}
+

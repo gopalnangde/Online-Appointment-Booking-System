@@ -19,12 +19,22 @@
           </p>
 
           <div class="hero-actions">
-            <router-link to="/register">
-              <PButton label="Get Started Free" icon="pi pi-user-plus" class="p-button-lg hero-btn-white" />
-            </router-link>
-            <router-link to="/providers">
-              <PButton label="Browse Providers" icon="pi pi-search" class="p-button-lg hero-btn-glass" />
-            </router-link>
+            <template v-if="!isLoggedIn">
+              <router-link to="/register">
+                <PButton label="Get Started Free" icon="pi pi-user-plus" class="p-button-lg hero-btn-white" />
+              </router-link>
+              <router-link to="/providers">
+                <PButton label="Browse Providers" icon="pi pi-search" class="p-button-lg hero-btn-glass" />
+              </router-link>
+            </template>
+            <template v-else>
+              <router-link to="/appointments">
+                <PButton label="My Appointments" icon="pi pi-calendar" class="p-button-lg hero-btn-white" />
+              </router-link>
+              <router-link to="/providers">
+                <PButton label="Browse Providers" icon="pi pi-search" class="p-button-lg hero-btn-glass" />
+              </router-link>
+            </template>
           </div>
         </div>
       </section>
@@ -36,17 +46,17 @@
             <i class="pi pi-users"></i>
           </div>
           <div>
-            <h3 class="stat-number">500+</h3>
+            <h3 class="stat-number">{{ formatCount(stats.providersCount) }}</h3>
             <p class="stat-label">Service Providers</p>
           </div>
         </div>
 
         <div class="stat-card">
           <div class="stat-icon-bg">
-            <i class="pi pi-calendar-check"></i>
+            <i class="pi pi-calendar-plus"></i>
           </div>
           <div>
-            <h3 class="stat-number">10K+</h3>
+            <h3 class="stat-number">{{ formatCount(stats.appointmentsCount) }}</h3>
             <p class="stat-label">Appointments Booked</p>
           </div>
         </div>
@@ -56,7 +66,7 @@
             <i class="pi pi-briefcase"></i>
           </div>
           <div>
-            <h3 class="stat-number">50+</h3>
+            <h3 class="stat-number">{{ formatCount(stats.specialtiesCount) }}</h3>
             <p class="stat-label">Categories & Specialties</p>
           </div>
         </div>
@@ -66,7 +76,7 @@
             <i class="pi pi-star-fill"></i>
           </div>
           <div>
-            <h3 class="stat-number">4.9 ★</h3>
+            <h3 class="stat-number">{{ stats.averageRating ? stats.averageRating : '4.9' }} ★</h3>
             <p class="stat-label">User Satisfaction</p>
           </div>
         </div>
@@ -166,12 +176,22 @@
         <h2>Ready to Experience Seamless Bookings?</h2>
         <p>Join thousands of customers and providers simplifying appointment scheduling today.</p>
         <div class="cta-actions">
-          <router-link to="/register">
-            <PButton label="Create Account Now" icon="pi pi-arrow-right" iconPos="right" class="p-button-lg p-button-primary" />
-          </router-link>
-          <router-link to="/login">
-            <PButton label="Sign In" icon="pi pi-sign-in" class="p-button-lg p-button-outlined p-button-secondary" />
-          </router-link>
+          <template v-if="!isLoggedIn">
+            <router-link to="/register">
+              <PButton label="Create Account Now" icon="pi pi-arrow-right" iconPos="right" class="p-button-lg p-button-primary" />
+            </router-link>
+            <router-link to="/login">
+              <PButton label="Sign In" icon="pi pi-sign-in" class="p-button-lg p-button-outlined p-button-secondary" />
+            </router-link>
+          </template>
+          <template v-else>
+            <router-link to="/appointments">
+              <PButton label="View My Appointments" icon="pi pi-calendar" class="p-button-lg p-button-primary" />
+            </router-link>
+            <router-link to="/providers">
+              <PButton label="Browse Providers" icon="pi pi-search" class="p-button-lg p-button-outlined p-button-secondary" />
+            </router-link>
+          </template>
         </div>
       </section>
     </div>
@@ -179,8 +199,54 @@
 </template>
 
 <script>
+import { getPublicStats } from '../services/api.js'
+
 export default {
   name: 'HomePage',
+  data() {
+    return {
+      isLoggedIn: false,
+      stats: {
+        providersCount: 0,
+        appointmentsCount: 0,
+        specialtiesCount: 0,
+        averageRating: 4.9,
+      },
+    }
+  },
+  methods: {
+    checkAuth() {
+      this.isLoggedIn = !!localStorage.getItem('token')
+    },
+    async fetchStats() {
+      try {
+        const { status, data } = await getPublicStats()
+        if (status === 200 && data.success && data.data) {
+          this.stats = data.data
+        }
+      } catch (err) {
+        console.error('Failed to fetch platform stats:', err)
+      }
+    },
+    formatCount(val) {
+      if (val === undefined || val === null) return '0'
+      const num = Number(val)
+      if (num >= 100) return `${num}+`
+      return `${num}`
+    },
+  },
+  created() {
+    this.checkAuth()
+    this.fetchStats()
+  },
+  mounted() {
+    window.addEventListener('auth-change', this.checkAuth)
+    window.addEventListener('storage', this.checkAuth)
+  },
+  beforeUnmount() {
+    window.removeEventListener('auth-change', this.checkAuth)
+    window.removeEventListener('storage', this.checkAuth)
+  },
 }
 </script>
 
@@ -306,19 +372,27 @@ export default {
 .stat-icon-bg {
   width: 48px;
   height: 48px;
-  border-radius: var(--radius-md);
-  background: var(--color-primary-pale);
-  color: var(--color-primary);
+  border-radius: 12px;
+  background: #EFF6FF;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 1.4rem;
   flex-shrink: 0;
+  border: 1px solid #DBEAFE;
+}
+
+.stat-icon-bg i {
+  color: #0066FF !important;
+  font-size: 1.35rem !important;
 }
 
 .star-icon-bg {
   background: #FEF3C7;
-  color: #F59E0B;
+  border-color: #FDE68A;
+}
+
+.star-icon-bg i {
+  color: #D97706 !important;
 }
 
 .stat-number {

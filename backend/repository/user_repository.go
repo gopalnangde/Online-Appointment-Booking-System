@@ -13,6 +13,9 @@ type UserRepository interface {
 	FindByPhone(phone string) (*models.User, error)
 	FindByID(id uint) (*models.User, error)
 	UpdateUser(user *models.User) error
+	SaveOTP(otp *models.PasswordResetOTP) error
+	FindLatestOTP(email string) (*models.PasswordResetOTP, error)
+	MarkOTPAsUsed(id uint) error
 }
 
 // userRepository is the concrete implementation of UserRepository.
@@ -76,3 +79,27 @@ func (r *userRepository) FindByID(id uint) (*models.User, error) {
 	}
 	return &user, nil
 }
+
+// SaveOTP stores a generated OTP for password reset.
+func (r *userRepository) SaveOTP(otp *models.PasswordResetOTP) error {
+	return r.db.Create(otp).Error
+}
+
+// FindLatestOTP retrieves the most recently issued unused OTP for an email address.
+func (r *userRepository) FindLatestOTP(email string) (*models.PasswordResetOTP, error) {
+	var otp models.PasswordResetOTP
+	result := r.db.Where("email = ? AND is_used = ?", email, false).Order("created_at desc").First(&otp)
+	if result.Error != nil {
+		if result.Error == gorm.ErrRecordNotFound {
+			return nil, nil
+		}
+		return nil, result.Error
+	}
+	return &otp, nil
+}
+
+// MarkOTPAsUsed sets is_used = true for a given OTP record ID.
+func (r *userRepository) MarkOTPAsUsed(id uint) error {
+	return r.db.Model(&models.PasswordResetOTP{}).Where("id = ?", id).Update("is_used", true).Error
+}
+

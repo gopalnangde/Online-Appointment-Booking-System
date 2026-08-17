@@ -64,7 +64,10 @@
             </div>
 
             <div class="form-group">
-              <label class="glass-label">Password</label>
+              <div class="label-row">
+                <label class="glass-label">Password</label>
+                <router-link to="/forgot-password" class="forgot-link">Forgot password?</router-link>
+              </div>
               <div class="input-wrapper">
                 <i class="pi pi-lock input-icon"></i>
                 <PInputText
@@ -389,4 +392,22 @@ export default {
 .auth-link:hover {
   color: #60A5FA;
 }
+
+.label-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.forgot-link {
+  font-size: 0.8rem;
+  color: #60A5FA;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.forgot-link:hover {
+  text-decoration: underline;
+}
+
 </style>

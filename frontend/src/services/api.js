@@ -74,6 +74,28 @@ export async function getUserById(id) {
   })
 }
 
+export async function forgotPassword(payload) {
+  return request('/auth/forgot-password', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  })
+}
+
+export async function verifyOTP(payload) {
+  return request('/auth/verify-otp', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  })
+}
+
+export async function resetPassword(payload) {
+  return request('/auth/reset-password', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  })
+}
+
+
 // ========== Provider APIs ==========
 
 export async function createProviderProfile(payload) {
@@ -141,6 +163,14 @@ export async function createReview(payload) {
 
 export async function getProviderReviews(providerId) {
   return request(`/reviews/provider/${providerId}`, {
+    method: 'GET',
+  })
+}
+
+// ========== Stats APIs ==========
+
+export async function getPublicStats() {
+  return request('/stats', {
     method: 'GET',
   })
 }

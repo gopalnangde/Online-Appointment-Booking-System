@@ -17,6 +17,9 @@ func SetupAuthRoutes(router *gin.Engine, authController *controllers.AuthControl
 		// Public routes — no authentication required
 		auth.POST("/register", authController.Register)
 		auth.POST("/login", authController.Login)
+		auth.POST("/forgot-password", authController.ForgotPassword)
+		auth.POST("/verify-otp", authController.VerifyOTP)
+		auth.POST("/reset-password", authController.ResetPassword)
 
 		// Protected routes — require valid JWT token
 		protected := auth.Group("")

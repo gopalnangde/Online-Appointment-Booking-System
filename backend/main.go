@@ -31,7 +31,7 @@ func main() {
 
 	// Auth module
 	userRepo := repository.NewUserRepository(db)
-	authService := services.NewAuthService(userRepo)
+	authService := services.NewAuthService(userRepo, cfg)
 	authController := controllers.NewAuthController(authService)
 
 	// Review module
@@ -49,6 +49,10 @@ func main() {
 	aptService := services.NewAppointmentService(aptRepo)
 	aptController := controllers.NewAppointmentController(aptService)
 
+	// Stats module
+	statsService := services.NewStatsService(db)
+	statsController := controllers.NewStatsController(statsService)
+
 	// Step 5: Create the Gin router and register routes
 	router := gin.Default()
 	router.Use(middleware.CORSMiddleware())
@@ -56,6 +60,7 @@ func main() {
 	routes.SetupProviderRoutes(router, providerController)
 	routes.SetupAppointmentRoutes(router, aptController)
 	routes.SetupReviewRoutes(router, reviewController)
+	routes.SetupStatsRoutes(router, statsController)
 
 	// Step 6: Start the server
 	addr := fmt.Sprintf(":%s", cfg.Port)

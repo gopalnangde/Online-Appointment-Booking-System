@@ -28,13 +28,11 @@
 
     <form @submit.prevent="handleBooking" class="booking-form">
       <div class="form-group">
-        <label class="form-label">Service Type <span class="req">*</span></label>
-        <PInputText
-          v-model="form.service_title"
-          placeholder="e.g. General Consultation, Follow-up"
-          class="w-full"
-          required
-        />
+        <label class="form-label">Service Type </label>
+        <div class="readonly-field-wrapper">
+          <i class="pi pi-lock lock-icon"></i>
+          <span class="readonly-value">{{ serviceTypeDisplay }}</span>
+        </div>
       </div>
 
       <div class="form-group">
@@ -155,6 +153,15 @@ export default {
       const today = new Date()
       return today.toISOString().split('T')[0]
     },
+    serviceTypeDisplay() {
+      if (this.provider && this.provider.specialization) {
+        return `${this.provider.specialization} Consultation`
+      }
+      if (this.provider && this.provider.name) {
+        return `Consultation with ${this.provider.name}`
+      }
+      return 'General Consultation'
+    },
     availableSlots() {
       if (this.provider && Array.isArray(this.provider.available_slots) && this.provider.available_slots.length > 0) {
         return this.provider.available_slots
@@ -173,9 +180,7 @@ export default {
     },
   },
   mounted() {
-    if (this.provider && this.provider.specialization) {
-      this.form.service_title = `${this.provider.specialization} Consultation`
-    }
+    this.form.service_title = this.serviceTypeDisplay
     // Set default date to today
     this.form.booking_date = this.minDate
     // Auto-select first slot
@@ -401,5 +406,34 @@ export default {
 
 .mb-3 {
   margin-bottom: 12px;
+}
+
+.fixed-badge {
+  font-size: 0.78rem;
+  color: #64748B;
+  font-weight: 500;
+  margin-left: 4px;
+}
+
+.readonly-field-wrapper {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: #F8FAFC;
+  border: 1.5px solid #E2E8F0;
+  border-radius: var(--radius-md);
+  padding: 10px 14px;
+  user-select: none;
+}
+
+.lock-icon {
+  color: #64748B;
+  font-size: 0.9rem;
+}
+
+.readonly-value {
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: #1E293B;
 }
 </style>

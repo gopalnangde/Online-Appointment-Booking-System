@@ -29,7 +29,7 @@
         <div class="patient-info-meta">
           <h2 class="patient-name">{{ patient.name }}</h2>
           <div class="patient-badges">
-            <span class="role-badge"><i class="pi pi-id-card"></i> {{ patient.role || 'Customer' }}</span>
+            <span class="role-badge"><i class="pi pi-id-card"></i> {{ patient.role || 'Patients' }}</span>
             <span class="id-badge">ID: #{{ patient.id }}</span>
           </div>
         </div>

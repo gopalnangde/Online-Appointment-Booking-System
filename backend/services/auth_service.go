@@ -1,8 +1,13 @@
 package services
 
 import (
+	"crypto/rand"
 	"errors"
+	"fmt"
+	"math/big"
+	"time"
 
+	"backend/config"
 	"backend/constants"
 	"backend/dto"
 	"backend/models"
@@ -17,16 +22,20 @@ type AuthService interface {
 	GetProfile(userID uint) (*dto.UserResponse, error)
 	GetUserByID(userID uint) (*dto.UserResponse, error)
 	UpdateProfile(userID uint, req dto.UpdateUserProfileRequest) (*dto.UserResponse, error)
+	SendForgotPasswordOTP(req dto.ForgotPasswordRequest) error
+	VerifyOTP(req dto.VerifyOTPRequest) error
+	ResetPassword(req dto.ResetPasswordRequest) error
 }
 
 // authService is the concrete implementation of AuthService.
 type authService struct {
 	userRepo repository.UserRepository
+	cfg      *config.Config
 }
 
 // NewAuthService creates a new AuthService with the given repository dependency.
-func NewAuthService(userRepo repository.UserRepository) AuthService {
-	return &authService{userRepo: userRepo}
+func NewAuthService(userRepo repository.UserRepository, cfg *config.Config) AuthService {
+	return &authService{userRepo: userRepo, cfg: cfg}
 }
 
 // Register handles user registration business logic:
@@ -217,3 +226,95 @@ func (s *authService) UpdateProfile(userID uint, req dto.UpdateUserProfileReques
 		Role:  user.Role,
 	}, nil
 }
+
+// generateOTP creates a secure 6-digit random code
+func generateOTP() string {
+	n, err := rand.Int(rand.Reader, big.NewInt(1000000))
+	if err != nil {
+		return "123456"
+	}
+	return fmt.Sprintf("%06d", n.Int64())
+}
+
+// SendForgotPasswordOTP verifies account existence, creates OTP, and sends email.
+func (s *authService) SendForgotPasswordOTP(req dto.ForgotPasswordRequest) error {
+	user, err := s.userRepo.FindByEmail(req.Email)
+	if err != nil {
+		return errors.New(constants.MsgInternalServerError)
+	}
+	if user == nil {
+		return errors.New(constants.MsgUserNotFound)
+	}
+
+	otpCode := generateOTP()
+	expiresAt := time.Now().Add(10 * time.Minute)
+
+	otpRecord := &models.PasswordResetOTP{
+		Email:     req.Email,
+		OTP:       otpCode,
+		ExpiresAt: expiresAt,
+		IsUsed:    false,
+	}
+
+	if err := s.userRepo.SaveOTP(otpRecord); err != nil {
+		return errors.New(constants.MsgInternalServerError)
+	}
+
+	if err := utils.SendOTPEmail(s.cfg.SMTPHost, s.cfg.SMTPPort, s.cfg.SMTPEmail, s.cfg.SMTPPassword, req.Email, otpCode); err != nil {
+		return err
+	}
+
+	return nil
+}
+
+// VerifyOTP validates the OTP code without modifying password
+func (s *authService) VerifyOTP(req dto.VerifyOTPRequest) error {
+	otpRecord, err := s.userRepo.FindLatestOTP(req.Email)
+	if err != nil {
+		return errors.New(constants.MsgInternalServerError)
+	}
+	if otpRecord == nil || otpRecord.OTP != req.OTP {
+		return errors.New(constants.MsgInvalidOTP)
+	}
+
+	if time.Now().After(otpRecord.ExpiresAt) {
+		return errors.New(constants.MsgOTPExpired)
+	}
+
+	return nil
+}
+
+// ResetPassword validates OTP and updates the user password in database
+func (s *authService) ResetPassword(req dto.ResetPasswordRequest) error {
+	otpRecord, err := s.userRepo.FindLatestOTP(req.Email)
+	if err != nil {
+		return errors.New(constants.MsgInternalServerError)
+	}
+	if otpRecord == nil || otpRecord.OTP != req.OTP {
+		return errors.New(constants.MsgInvalidOTP)
+	}
+
+	if time.Now().After(otpRecord.ExpiresAt) {
+		return errors.New(constants.MsgOTPExpired)
+	}
+
+	user, err := s.userRepo.FindByEmail(req.Email)
+	if err != nil || user == nil {
+		return errors.New(constants.MsgUserNotFound)
+	}
+
+	hashedPassword, err := utils.HashPassword(req.NewPassword)
+	if err != nil {
+		return errors.New(constants.MsgInternalServerError)
+	}
+
+	user.Password = hashedPassword
+	if err := s.userRepo.UpdateUser(user); err != nil {
+		return errors.New(constants.MsgInternalServerError)
+	}
+
+	_ = s.userRepo.MarkOTPAsUsed(otpRecord.ID)
+
+	return nil
+}
+

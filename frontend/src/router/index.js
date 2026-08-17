@@ -2,6 +2,7 @@ import { createRouter, createWebHistory } from 'vue-router'
 import Home from '../views/Home.vue'
 import Login from '../views/Login.vue'
 import Register from '../views/Register.vue'
+import ForgotPassword from '../views/ForgotPassword.vue'
 import Profile from '../views/Profile.vue'
 import ProviderDashboard from '../views/ProviderDashboard.vue'
 import Providers from '../views/Providers.vue'
@@ -24,6 +25,12 @@ const routes = [
     path: '/register',
     name: 'Register',
     component: Register,
+    meta: { guest: true },
+  },
+  {
+    path: '/forgot-password',
+    name: 'ForgotPassword',
+    component: ForgotPassword,
     meta: { guest: true },
   },
   {

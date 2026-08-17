@@ -39,6 +39,7 @@ func Connect(cfg *config.Config) {
 		&models.ServiceProviderProfile{},
 		&models.Appointment{},
 		&models.Review{},
+		&models.PasswordResetOTP{},
 	)
 	if err != nil {
 		log.Fatalf("Failed to auto-migrate database: %v", err)
