@@ -46,7 +46,7 @@ func main() {
 
 	// Appointment module
 	aptRepo := repository.NewAppointmentRepository(db)
-	aptService := services.NewAppointmentService(aptRepo)
+	aptService := services.NewAppointmentService(aptRepo, userRepo, cfg)
 	aptController := controllers.NewAppointmentController(aptService)
 
 	// Stats module
