@@ -24,7 +24,7 @@ func (c *AppointmentController) CreateAppointment(ctx *gin.Context) {
 		ctx.JSON(http.StatusUnauthorized, dto.APIResponse{Success: false, Message: "Unauthorized"})
 		return
 	}
-	userID := userIDVal.(uint)
+	userID := userIDVal.(uint) // if possible provide UUID
 
 	var req dto.CreateAppointmentRequest
 	if err := ctx.ShouldBindJSON(&req); err != nil {

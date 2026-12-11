@@ -47,7 +47,7 @@ func GenerateToken(userID uint, name, email, role string) (string, error) {
 // Returns the claims if the token is valid, or an error if it's invalid/expired.
 func ValidateToken(tokenString string) (*JWTClaims, error) {
 	token, err := jwt.ParseWithClaims(tokenString, &JWTClaims{}, func(token *jwt.Token) (interface{}, error) {
-		// Ensure the signing method is HMAC (HS256)
+		// Ensure the signing method is HMAC (HS256) // and RS256 
 		if _, ok := token.Method.(*jwt.SigningMethodHMAC); !ok {
 			return nil, errors.New("unexpected signing method")
 		}
